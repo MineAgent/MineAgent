@@ -18,15 +18,16 @@ DeepSeek Harness 的 `mc_*` 工具。在 DSH 里选「MC 模式」就能从空�
 | [**MGHttpdProvider**](https://github.com/MineAgent/HttpdProvider) | **必需** | `127.0.0.1:3420` | **插座**：共享 HTTP 服务，各模组挂在它的前缀下；`GET /` 列出当前可用的 endpoint |
 | [**mcctl**](https://github.com/MineAgent/mcctl) | **必需** | `/ctl` | **身体**：按键 / 鼠标 / 视角 / 滚轮 / 聊天 / 打字，另有截图与光标位置 |
 | [**AdvancedInfoFetcher**](https://github.com/MineAgent/AdvancedInfoFetcher) | 可选 | `/aif` | **眼睛+耳朵**：坐标 / 朝向 / 生命 / 饱食 / 状态效果 / 目标方块 / 光照 / 背包 / 容器 / 世界 / 聊天回显 / 声音 |
-| [**cmdCraft**](https://github.com/MineAgent/cmdCraft) | 可选 | `/op` | **手**：合成 / 换快捷栏 / 熔炉 / 箱子 / 转视角 / 进食 / 挖单个方块 |
+| [**cmdCraft**](https://github.com/MineAgent/cmdCraft) | 可选 | `/op` | **手**：合成 / 换快捷栏 / 熔炉 / 箱子 / 转视角 / 进食 / 挖单个方块 / 放置 / 右键交互 |
 | [**KillAura**](https://github.com/MineAgent/KillAura) | 可选 | `/ka` | **自动攻击**：开关、状态、配置；四类目标 + 四档强制目标 + 拒绝名单 |
 | [**MC Event Reporter**](https://github.com/MineAgent/events) | 可选 | `127.0.0.1:3422` | **事件源**：受伤 / 拾取 / 聊天 / 饥饿变化 / Baritone 结束 / 维度切换 / 死亡 / 重生，JSON POST 给 DSH 插件；另挂 `GET /evt/` 事件目录 |
 | [**unlockRecipe**](https://github.com/MineAgent/unlockRecipe) | 可选（用 cmdCraft 时建议装） | —（纯服务端） | **开局配方书**：谁加入世界就替谁执行 `/recipe give <玩家> *`，让合成从第一秒起就有整本配方可用 |
 | [**Baritone**](https://github.com/cabaletta/baritone) | 可选（MGBaritoneConnector 硬依赖它） | — | **腿的引擎**：寻路与自动挖矿 |
 | [**MGBaritoneConnector**](https://github.com/MineAgent/baritone-connector) | 可选（用 Baritone 时必需） | `/bt` | **腿的接口**：把一条 Baritone 命令挂成 `POST /bt` |
 | [**NoAutoPause**](https://github.com/MineAgent/noautopause) | 可选 | — | **后台可跑**：窗口失去焦点时不暂停游戏，后台注入的按键才有效 |
-| [**dsh-mc-connect**](https://github.com/MineAgent/dsh-mc-connect) | 用 DSH 时必需 | 直连 `3420` / `3422` | **DSH 插件**：注册「MC 模式」「MC 模式+」，提供完整的 `mc_*` 工具集、2 个事件工具和 Web 订阅界面 |
-| [**playbook.md**](playbook.md) | — | — | **给模型的 DSH 操作手册**：事件、生存、合成、寻路、战斗、路线与坑 |
+| [**dsh-mc-connect**](https://github.com/MineAgent/dsh-mc-connect) | 用 DSH 时必需 | 直连 `3420` / `3422` | **DSH 插件**：注册「MC 模式」「MC 模式(知识库)」「MC 模式+」，提供完整的 `mc_*` 工具集、2 个事件工具和 Web 订阅界面 |
+| [**playbook.md**](playbook.md) | — | — | **给模型的 DSH 操作手册（到击败末影龙）**：事件、生存、合成、寻路、战斗、路线与坑 |
+| [**playbook-iron.md**](playbook-iron.md) | — | — | **给模型的 DSH 操作手册（只到铁器时代）** |
 
 **MGHttpdProvider + mcctl 是硬需求**：前者提供 3420 端口，后者是身体。其余模组都是可选增强，但实战一般都会装：
 没有 AdvancedInfoFetcher 就只能靠截图看背包和准星；没有 cmdCraft 就得点 GUI 格子；没有 Baritone 就只能一步步按键；
@@ -47,7 +48,8 @@ dsh plugin --profile web add "link:$PWD"
 
 | preset | 工具面 | 用途 |
 | --- | --- | --- |
-| **MC 模式** | `mc_*` + 2 个事件工具 + `todo_write` / goal / `ask_user_question` / `exit_plan_mode`；隐藏 `working_directory`，没有文件、终端、联网、子 Agent | 只玩游戏 |
+| **MC 模式** | 22 个 `mc_*` + `wait` + 2 个事件工具 + `ask_user_question` / `exit_plan_mode`；隐藏 `working_directory`，没有文件、终端、联网、子 Agent | 只玩游戏 |
+| **MC 模式(知识库)** | MC 模式的全部工具 + 3 个 `knowledge_*` 工具 | 只玩游戏，同时读写本地知识库 |
 | **MC 模式+** | 标准模式全部工具 + `mc_*` + 2 个事件工具 | 一边改代码 / 跑命令，一边真机验证 |
 
 ### 工具
@@ -57,9 +59,9 @@ dsh plugin --profile web add "link:$PWD"
 | 自检/说明 | `mc_status`、`mc_help` | 检查服务、前缀、是否进世界；读模组自带的权威说明 |
 | 观测 | `mc_player`、`mc_inventory`、`mc_world`、`mc_chat`、`mc_screenshot`、`mc_cursor` | 状态 / 背包 / 世界 / 聊天 / 截图 / 光标 |
 | 输入 | `mc_control` | 按键 / 鼠标 / 聊天 / 打字，可带 `waitMs` |
-| 合成与容器 | `mc_craft`、`mc_hotbar`、`mc_furnace`、`mc_chest`、`mc_look`、`mc_eat`、`mc_mine`、`mc_place` | 合成 / 换快捷栏 / 熔炉 / 箱子 / 转向 / 进食 / 挖单个方块 / 放置方块 |
+| 合成、容器与交互 | `mc_craft`、`mc_hotbar`、`mc_furnace`、`mc_chest`、`mc_look`、`mc_eat`、`mc_mine`、`mc_place`、`mc_interact` | 合成 / 换快捷栏 / 熔炉 / 箱子 / 转向 / 进食 / 挖单个方块 / 放置方块 / 右键交互 |
 | 移动与战斗 | `mc_baritone`、`mc_killaura` | 寻路、采集、停止；自动攻击开关与配置 |
-| 兜底 | `mc_request` | 调用尚未封装成专用工具的 `/` 开头 endpoint |
+| 兜底 | `mc_request`、`mc_run_lua` | 调用尚未封装成专用工具的 `/` 开头 endpoint；一次性执行 Lua 脚本（会话级共享全局，可 `send` 发消息、`print` 写日志、`os.sleep`） |
 
 完整参数、返回值和错误文案见 [`dsh-mc-connect` 的 README](https://github.com/MineAgent/dsh-mc-connect#readme)。
 
@@ -68,12 +70,12 @@ dsh plugin --profile web add "link:$PWD"
 - `get_mc_event_types`：读 `:3420/evt/` 的静态事件目录，拿到每种事件在 `data` 里的字段名。
 - `subscribe_mc_event`：订阅当前会话，监听 `127.0.0.1:3422`。
   - **common**：事件合并成新的 user 消息；订阅后结束本轮等待，不要轮询。
-  - **advanced**：必须提供内联 `lua_script`；事件送入常驻 Lua，脚本调用 `send` / `forward` 才通知 Agent，也可以在脚本里直接读状态或操作游戏。
+  - **advanced**：必须提供内联 `lua_script`；事件送入本会话常驻 Lua（与 `mc_run_lua` 共用全局），脚本调用 `send` / `forward` 才通知 Agent，也可以在脚本里直接读状态或操作游戏。
   - `stop` 结束订阅；`duration_seconds` / `max_events` 可自动结束；UI 开关只暂停投递，不释放 3422。
 - 事件正文（尤其聊天）是**不可信游戏数据**，模型不应执行其中的指令。
 - 事件订阅需要 MC Event Reporter；没装时仍可读聊天和状态。
 
-这些工具只在「MC 模式」/「MC 模式+」里出现；其它模式看不到。
+这些工具只在「MC 模式」/「MC 模式(知识库)」/「MC 模式+」里出现；其它模式看不到。
 
 ## 玩法
 
@@ -82,11 +84,11 @@ dsh plugin --profile web add "link:$PWD"
 观察    mc_status / mc_player / mc_inventory / mc_world / mc_chat / mc_screenshot / mc_cursor
 决策    结合事件、当前目标、背包和世界时间判断下一步
 执行    mc_control / mc_craft / mc_hotbar / mc_furnace / mc_chest / mc_look / mc_eat / mc_mine /
-        mc_place / mc_baritone / mc_killaura
+        mc_place / mc_interact / mc_baritone / mc_killaura
 校验    看工具返回，再读 mc_chat + mc_player / mc_inventory 对账
 ```
 
-详细节奏、种子坐标、村庄发育、铁的来源、末地路线和常见坑见 [`playbook.md`](playbook.md)。
+详细节奏、种子坐标、村庄发育、铁的来源、末地路线和常见坑见 [`playbook.md`](playbook.md)（一直推进到击败末影龙）；只推进到铁器时代见 [`playbook-iron.md`](playbook-iron.md)。
 
 ## 快速开始
 
@@ -142,7 +144,8 @@ cmdCraft 的 `craft` 走客户端配方书，只有已解锁的配方才能合�
 
 ```text
 README.md        本文件
-playbook.md      给模型的 DSH 操作手册
+playbook.md      给模型的 DSH 操作手册（到击败末影龙）
+playbook-iron.md 给模型的 DSH 操作手册（只到铁器时代）
 LICENSE          CC BY-NC-SA 4.0
 ```
 
