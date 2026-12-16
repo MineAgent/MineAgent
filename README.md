@@ -2,7 +2,7 @@
 
 [![License: CC BY-NC-SA 4.0](https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-lightgrey.svg)](LICENSE)
 
-用 LLM 玩 Minecraft 的一套方案：**一组客户端模组 + 一个服务端模组 + 一个 DSH 插件 + 一份操作手册**。
+用 LLM 玩 Minecraft 的一套方案：**一组客户端模组 + 可选的辅助模组 + 一个 DSH 插件 + 一份操作手册**。
 
 游戏把「操作」「状态」「合成」「寻路」「自动攻击」变成 `127.0.0.1:3420` 的五组 HTTP 接口，事件推送到
 `127.0.0.1:3422`；[`dsh-mc-connect`](https://github.com/MineAgent/dsh-mc-connect) 把这些接口直接注册成
@@ -18,10 +18,10 @@ DeepSeek Harness 的 `mc_*` 工具。在 DSH 里选「MC 模式」就能从空�
 | [**MGHttpdProvider**](https://github.com/MineAgent/HttpdProvider) | **必需** | `127.0.0.1:3420` | **插座**：共享 HTTP 服务，各模组挂在它的前缀下；`GET /` 列出当前可用的 endpoint |
 | [**mcctl**](https://github.com/MineAgent/mcctl) | **必需** | `/ctl` | **身体**：按键 / 鼠标 / 视角 / 滚轮 / 聊天 / 打字，另有截图与光标位置 |
 | [**AdvancedInfoFetcher**](https://github.com/MineAgent/AdvancedInfoFetcher) | 可选 | `/aif` | **眼睛+耳朵**：坐标 / 朝向 / 生命 / 饱食 / 状态效果 / 目标方块 / 光照 / 背包 / 容器 / 世界 / 聊天回显 / 声音 |
-| [**cmdCraft**](https://github.com/MineAgent/cmdCraft) | 可选 | `/op` | **手**：合成 / 换快捷栏 / 熔炉 / 箱子 / 转视角 / 进食 / 挖单个方块 / 放置 / 右键交互 |
+| [**cmdCraft**](https://github.com/MineAgent/cmdCraft) | 可选 | `/op` | **手**：合成 / 换快捷栏 / 熔炉 / 箱子 / 转视角 / 进食 / 挖单个方块 / 放置 / 右键交互；1.7.0+ 内置原版普通合成配方，合成不依赖配方解锁 |
 | [**KillAura**](https://github.com/MineAgent/KillAura) | 可选 | `/ka` | **自动攻击**：开关、状态、配置；四类目标 + 四档强制目标 + 拒绝名单 |
 | [**MC Event Reporter**](https://github.com/MineAgent/events) | 可选 | `127.0.0.1:3422` | **事件源**：受伤 / 拾取 / 聊天 / 饥饿变化 / Baritone 结束 / 维度切换 / 死亡 / 重生，JSON POST 给 DSH 插件；另挂 `GET /evt/` 事件目录 |
-| [**unlockRecipe**](https://github.com/MineAgent/unlockRecipe) | 可选（用 cmdCraft 时建议装） | —（纯服务端） | **开局配方书**：谁加入世界就替谁执行 `/recipe give <玩家> *`，让合成从第一秒起就有整本配方可用 |
+| [**unlockRecipe**](https://github.com/MineAgent/unlockRecipe) | 可选（一般不再需要） | —（纯服务端） | **补满配方书**：谁加入世界就替谁执行 `/recipe give <玩家> *`；cmdCraft 1.7.0+ 已内置原版普通合成配方，只有特殊 / 自定义配方或其它依赖配方书的场景才需要 |
 | [**Baritone**](https://github.com/cabaletta/baritone) | 可选（MGBaritoneConnector 硬依赖它） | — | **腿的引擎**：寻路与自动挖矿 |
 | [**MGBaritoneConnector**](https://github.com/MineAgent/baritone-connector) | 可选（用 Baritone 时必需） | `/bt` | **腿的接口**：把一条 Baritone 命令挂成 `POST /bt` |
 | [**NoAutoPause**](https://github.com/MineAgent/noautopause) | 可选 | — | **后台可跑**：窗口失去焦点时不暂停游戏，后台注入的按键才有效 |
@@ -34,7 +34,7 @@ DeepSeek Harness 的 `mc_*` 工具。在 DSH 里选「MC 模式」就能从空�
 没有 KillAura 就只能自己按左键砍怪；没有 NoAutoPause 则单人存档一失去焦点就暂停。
 
 除了 unlockRecipe，其余模组都是**客户端**模组，服务端不需要装任何东西，可以在原版 / Fabric / Paper 服务器上用。
-unlockRecipe 是唯一的服务端模组（Fabric），只解决「新存档配方书是空的」这一件事。
+unlockRecipe 是唯一的服务端模组（Fabric），只解决「补满配方书」这一件事；cmdCraft 1.7.0 起普通原版合成已不再依赖它。
 
 ## 接进 DeepSeek Harness
 
@@ -103,7 +103,7 @@ cp killaura-*.jar mgbaritoneconnector-*.jar ~/.minecraft/mods/   # Baritone 本�
 cp mc-event-*.jar ~/.minecraft/mods/
 # 5. 后台跑：窗口失焦也不暂停
 cp noautopause-*.jar ~/.minecraft/mods/
-# 6. 服务端模组：新存档里想直接用配方书合成
+# 6. 可选的服务端模组：需要补满配方书 / 使用特殊或自定义配方时再装
 cp unlockrecipe-*.jar ~/.minecraft/mods/
 # 7. DSH：安装 dsh-mc-connect，新建会话选「MC 模式」
 ```
@@ -123,19 +123,26 @@ cp unlockrecipe-*.jar ~/.minecraft/mods/
 
 这套模组自己就是按「构建 → 起客户端 → 用 3420 观察和操作 → 读日志 → 改代码」的循环长出来的。
 
-## unlockRecipe：给 cmdCraft 补上配方书
+## unlockRecipe：给 cmdCraft 补满配方书（可选）
 
-cmdCraft 的 `craft` 走客户端配方书，只有已解锁的配方才能合成；原版要拿到材料才解锁，新存档开局经常卡在
-「配方未解锁」。`unlockRecipe` 在有人加入世界时用控制台身份执行一次 `/recipe give <玩家> *`，让配方书立刻是满的。
+cmdCraft 1.7.0 起，`craft` 会先用客户端配方书里已解锁且当前能执行的配方；没有可用条目时，回退到模组内置的
+1185 条原版普通合成配方（shaped / shapeless）。所以不装 `unlockRecipe`、不先解锁配方，也能合成工作台、木板、
+木棍、火把、木镐等原版常规物品。
+
+内置配方不含烟花、地图复制、盾牌装饰、修复、染色等特殊 / 自定义配方，也不含带组件结果的配方和服务端数据包
+新增的配方；这些仍可通过 `unlockRecipe` 补满配方书来使用。`unlockRecipe` 在有人加入世界时用控制台身份执行一次
+`/recipe give <玩家> *`，让配方书立刻是满的。
 
 - 单人存档、局域网世界、独立 Fabric 服务端都能用；客户端连别人的服务器时它什么也不做。
-- 服务端不是 Fabric 时装不了它，那就按原版节奏自己解锁。
+- 服务端不是 Fabric 时装不了它；常规原版合成不受影响，特殊 / 自定义配方则按原版节奏自己解锁。
 
 ## 已验证
 
 - 控制：移动、转向、视角、组合键、截图对比确认生效；光标定位与 GUI 点击可用。
 - 状态：坐标、朝向、选中格、目标方块、光照、背包、容器、世界时间和天气与游戏内一致。
 - 合成 / 冶炼：原木 → 木板 → 工作台 → 木镐 → 石镐；熔炉放入原料/燃料并取出铁锭。
+- cmdCraft 1.7.0：移除 unlockRecipe 并在新角色 / 新存档中清空配方书后，用内置配方完成工作台、木板、木棍、火把与
+  工作台界面内的木镐合成；解锁配方书后仍优先使用已解锁配方。
 - Baritone：自动寻路挖掘并拾取；Kill Aura：自动攻击、目标规则、配置更新。
 - 事件：MC Event Reporter 的聊天与受伤事件能 POST 到 3422；DSH 插件的工具注册、事件投递、Lua 沙箱由
   `node --test test/` 离线覆盖。
